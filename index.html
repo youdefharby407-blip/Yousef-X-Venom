@@ -1,0 +1,2953 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Yousef Harby | Portfolio</title>
+
+    <!-- ═══════════════════════════════════════════════════════
+       FONTS — Orbitron (headings) · Rajdhani (body) · IBM Plex Mono (code/labels)
+       ═══════════════════════════════════════════════════════ -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=IBM+Plex+Mono:wght@300;400;700&display=swap"
+        rel="stylesheet" />
+
+    <!-- ═══════════════════════════════════════════════════════
+       THREE.js — للـ 3D loader والبروجكتات
+       ═══════════════════════════════════════════════════════ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* ══════════════════════════════════════════
+       CSS VARIABLES — الألوان والفونتات
+       ══════════════════════════════════════════ */
+        :root {
+            --black: #000;
+            --deep: #04040a;
+            --panel: #0a0a0f;
+            --white: #fff;
+            --red: #c0000a;
+            --red2: #ff1a1a;
+            --red-glow: rgba(192, 0, 10, .55);
+            --red-dim: rgba(192, 0, 10, .12);
+            --silver: #b0b0b0;
+            --silver2: #666;
+            --font-hd: 'Orbitron', monospace;
+            --font-bd: 'Rajdhani', sans-serif;
+            --font-mn: 'IBM Plex Mono', monospace;
+        }
+
+        /* ══════════════════════════════════════════
+       RESET
+       ══════════════════════════════════════════ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            background: var(--black);
+            color: var(--white);
+            font-family: var(--font-bd);
+            overflow-x: hidden;
+            cursor: none;
+            /* كرسور مخصص */
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        img {
+            display: block;
+        }
+
+        ::selection {
+            background: var(--red);
+            color: #fff;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--red);
+        }
+
+        /* ══════════════════════════════════════════
+       CUSTOM CURSOR — نقطة حمرا + حلقة
+       ══════════════════════════════════════════ */
+        #cur {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--red);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 99999;
+            transform: translate(-50%, -50%);
+            transition: width .12s, height .12s, background .12s;
+            box-shadow: 0 0 12px var(--red-glow), 0 0 40px var(--red-dim);
+        }
+
+        #cur-ring {
+            position: fixed;
+            width: 38px;
+            height: 38px;
+            border: 1.5px solid rgba(192, 0, 10, .7);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 99998;
+            transform: translate(-50%, -50%);
+            transition: all .1s ease-out;
+        }
+
+        /* ══════════════════════════════════════════
+       NOISE OVERLAY — تكستشر خفيف علي كل الصفحة
+       ══════════════════════════════════════════ */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9990;
+            opacity: .4;
+        }
+
+        /* ══════════════════════════════════════════
+       LOADER — شاشة التحميل بـ Three.js 3D
+       ══════════════════════════════════════════ */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* كانفاس الـ Three.js في الخلفية */
+        #loader-3d {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* grid متحرك خلف اللودر */
+        .ld-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(192, 0, 10, .04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(192, 0, 10, .04) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: grid-shift 20s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes grid-shift {
+            from {
+                background-position: 0 0
+            }
+
+            to {
+                background-position: 60px 60px
+            }
+        }
+
+        /* tendrils — خيوط حمرا طالعه من تحت */
+        .ld-tendrils {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .tendril {
+            position: absolute;
+            bottom: -10%;
+            width: 2px;
+            background: linear-gradient(to top, var(--red), rgba(192, 0, 10, .3), transparent);
+            border-radius: 50px;
+            opacity: 0;
+            animation: tendril-rise var(--d, 2s) ease-in-out var(--delay, 0s) infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes tendril-rise {
+            0% {
+                opacity: 0;
+                height: 0
+            }
+
+            20% {
+                opacity: .8
+            }
+
+            70% {
+                opacity: .5
+            }
+
+            100% {
+                opacity: 0;
+                height: 55vh;
+                transform: scaleX(.2) translateX(var(--tx, 0px))
+            }
+        }
+
+        /* محتوي اللودر */
+        .ld-center {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        /* العين اللي بتتحرك */
+        .ld-venom-eye {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 38% 38%, #2a0000, #000);
+            z-index: -1;
+            box-shadow: 0 0 80px rgba(192, 0, 10, .4), inset 0 0 40px rgba(192, 0, 10, .1);
+            animation: eye-rotate 8s linear infinite;
+        }
+
+        @keyframes eye-rotate {
+
+            0%,
+            100% {
+                box-shadow: 0 0 60px rgba(192, 0, 10, .3), inset 0 0 30px rgba(192, 0, 10, .1)
+            }
+
+            50% {
+                box-shadow: 0 0 120px rgba(192, 0, 10, .6), inset 0 0 60px rgba(192, 0, 10, .2)
+            }
+        }
+
+        .ld-pupil {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff1a1a, #c0000a, #000);
+            animation: pupil-move 4s ease-in-out infinite;
+        }
+
+        @keyframes pupil-move {
+
+            0%,
+            100% {
+                transform: translate(-10px, -8px)
+            }
+
+            25% {
+                transform: translate(10px, -12px)
+            }
+
+            50% {
+                transform: translate(15px, 8px)
+            }
+
+            75% {
+                transform: translate(-8px, 12px)
+            }
+        }
+
+        /* لوجو اللودر */
+        .ld-logo {
+            font-family: var(--font-hd);
+            font-size: clamp(2.5rem, 7vw, 5.5rem);
+            font-weight: 900;
+            letter-spacing: .25em;
+            color: #fff;
+            text-shadow: 0 0 40px var(--red-glow), 0 0 100px rgba(192, 0, 10, .2);
+            animation: logo-flicker 5s ease-in-out infinite;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes logo-flicker {
+
+            0%,
+            96%,
+            100% {
+                opacity: 1
+            }
+
+            97% {
+                opacity: .4
+            }
+
+            98% {
+                opacity: 1
+            }
+
+            99% {
+                opacity: .7
+            }
+        }
+
+        .ld-name {
+            font-family: var(--font-mn);
+            font-size: clamp(.6rem, 1.5vw, .85rem);
+            letter-spacing: .6em;
+            color: var(--red);
+            margin-top: .8rem;
+            animation: fade-in 1s ease-out .5s both;
+        }
+
+        .ld-title {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .4em;
+            color: var(--silver2);
+            margin-top: .4rem;
+            animation: fade-in 1s ease-out .7s both;
+        }
+
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: translateY(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        /* شريط التقدم */
+        .ld-bar-wrap {
+            margin-top: 3rem;
+            width: 280px;
+            height: 2px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 4px;
+            overflow: visible;
+            position: relative;
+            animation: fade-in 1s ease-out .9s both;
+        }
+
+        .ld-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #600, var(--red), #ff6060);
+            border-radius: 4px;
+            box-shadow: 0 0 16px var(--red-glow), 0 0 4px var(--red);
+            transition: width .05s linear;
+            position: relative;
+        }
+
+        .ld-bar::after {
+            content: '';
+            position: absolute;
+            right: -3px;
+            top: -3px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 8px var(--red-glow);
+        }
+
+        .ld-meta {
+            display: flex;
+            justify-content: space-between;
+            width: 280px;
+            margin-top: .8rem;
+            animation: fade-in 1s ease-out 1s both;
+        }
+
+        .ld-pct {
+            font-family: var(--font-mn);
+            font-size: .7rem;
+            color: var(--red);
+            letter-spacing: .2em;
+        }
+
+        .ld-msg {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            color: var(--silver2);
+            letter-spacing: .1em;
+        }
+
+        /* glitch effect على الحروف */
+        .ld-glitch {
+            position: relative;
+            display: inline-block;
+        }
+
+        .ld-glitch::before,
+        .ld-glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            inset: 0;
+            color: #fff;
+            font-family: var(--font-hd);
+            font-size: inherit;
+            font-weight: 900;
+            letter-spacing: inherit;
+        }
+
+        .ld-glitch::before {
+            color: var(--red);
+            animation: glitch-a 4s step-end infinite;
+            clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+        }
+
+        .ld-glitch::after {
+            color: rgba(0, 200, 255, .6);
+            animation: glitch-b 4s step-end infinite;
+            clip-path: polygon(0 65%, 100% 65%, 100% 80%, 0 80%);
+        }
+
+        @keyframes glitch-a {
+
+            0%,
+            90%,
+            100% {
+                transform: none;
+                opacity: 0
+            }
+
+            92% {
+                transform: translateX(-4px);
+                opacity: 1
+            }
+
+            95% {
+                transform: translateX(3px);
+                opacity: 1
+            }
+
+            97% {
+                transform: none;
+                opacity: 0
+            }
+        }
+
+        @keyframes glitch-b {
+
+            0%,
+            88%,
+            100% {
+                transform: none;
+                opacity: 0
+            }
+
+            89% {
+                transform: translateX(5px);
+                opacity: 1
+            }
+
+            93% {
+                transform: translateX(-2px);
+                opacity: 1
+            }
+
+            96% {
+                transform: none;
+                opacity: 0
+            }
+        }
+
+        /* ══════════════════════════════════════════
+       NAV — شريط التنقل الثابت فوق
+       ══════════════════════════════════════════ */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.2rem 3rem;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, .95), transparent);
+            backdrop-filter: blur(4px);
+        }
+
+        .nav-logo {
+            font-family: var(--font-hd);
+            font-size: 1.1rem;
+            font-weight: 900;
+            letter-spacing: .15em;
+            color: #fff;
+            position: relative;
+            display: inline-block;
+            cursor: none;
+        }
+
+        .nav-logo span {
+            color: var(--red);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-family: var(--font-mn);
+            font-size: .75rem;
+            letter-spacing: .2em;
+            color: var(--silver);
+            text-transform: uppercase;
+            transition: color .2s;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -3px;
+            width: 0;
+            height: 1px;
+            background: var(--red);
+            transition: width .25s;
+        }
+
+        .nav-links a:hover {
+            color: #fff;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        /* ══════════════════════════════════════════
+       SECTIONS — الإعدادات الأساسية
+       ══════════════════════════════════════════ */
+        section {
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ══════════════════════════════════════════
+       HERO SECTION
+       ══════════════════════════════════════════ */
+        #hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(100, 0, 0, .25), transparent),
+                linear-gradient(to bottom, #000 0%, #07000a 100%);
+            padding: 8rem 2rem;
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-mn);
+            font-size: .75rem;
+            letter-spacing: .5em;
+            color: var(--red);
+            margin-bottom: 1.5rem;
+            animation: fade-up .8s ease-out .2s both;
+        }
+
+        .hero-name {
+            font-family: var(--font-hd);
+            font-size: clamp(3rem, 9vw, 8rem);
+            font-weight: 900;
+            line-height: .95;
+            letter-spacing: -.01em;
+            background: linear-gradient(135deg, #fff 40%, var(--red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fade-up .8s ease-out .4s both;
+            filter: drop-shadow(0 0 40px rgba(192, 0, 10, .35));
+        }
+
+        .hero-tagline {
+            font-family: var(--font-bd);
+            font-size: clamp(1rem, 2.5vw, 1.6rem);
+            font-weight: 300;
+            letter-spacing: .25em;
+            color: var(--silver);
+            margin-top: 1.5rem;
+            animation: fade-up .8s ease-out .6s both;
+            text-transform: uppercase;
+        }
+
+        .hero-typewriter {
+            font-family: var(--font-mn);
+            font-size: clamp(.9rem, 1.8vw, 1.2rem);
+            color: var(--red2);
+            margin-top: 1rem;
+            min-height: 1.5em;
+            animation: fade-up .8s ease-out .8s both;
+        }
+
+        .hero-typewriter::after {
+            content: '|';
+            animation: blink .7s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0
+            }
+        }
+
+        .hero-cta {
+            margin-top: 3rem;
+            display: flex;
+            gap: 1.5rem;
+            animation: fade-up .8s ease-out 1s both;
+        }
+
+        .btn {
+            font-family: var(--font-hd);
+            font-size: .7rem;
+            letter-spacing: .25em;
+            padding: .9rem 2.2rem;
+            border-radius: 2px;
+            text-transform: uppercase;
+            cursor: none;
+            position: relative;
+            overflow: hidden;
+            transition: all .25s;
+        }
+
+        .btn-primary {
+            background: var(--red);
+            color: #fff;
+            border: 1px solid var(--red);
+            box-shadow: 0 0 20px var(--red-glow);
+        }
+
+        .btn-primary:hover {
+            background: #ff1a1a;
+            box-shadow: 0 0 40px var(--red-glow), 0 0 80px rgba(192, 0, 10, .2);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .25);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--red);
+            color: var(--red);
+            box-shadow: 0 0 20px var(--red-dim);
+        }
+
+        /* جزيئات الهيرو */
+        .hero-particles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .hero-particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--red);
+            opacity: 0;
+            animation: particle-float var(--pd, 6s) var(--pdelay, 0s) ease-in-out infinite;
+        }
+
+        @keyframes particle-float {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0)
+            }
+
+            20% {
+                opacity: .6
+            }
+
+            80% {
+                opacity: .2
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-80vh) scale(.5)
+            }
+        }
+
+        /* خط السكانلاين الأفقي */
+        .hero-scanline {
+            position: absolute;
+            top: -100%;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(to bottom, transparent, rgba(192, 0, 10, .04), transparent);
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scanline {
+            from {
+                top: -100%
+            }
+
+            to {
+                top: 200%
+            }
+        }
+
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .02) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+        }
+
+        /* glitch اسم الهيرو */
+        .glitch-text {
+            position: relative;
+            display: inline-block;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #fff 40%, var(--red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .glitch-text::before {
+            animation: glitch-1 4s step-end infinite;
+            clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+        }
+
+        .glitch-text::after {
+            animation: glitch-2 4s step-end infinite;
+            clip-path: polygon(0 60%, 100% 60%, 100% 75%, 0 75%);
+        }
+
+        @keyframes glitch-1 {
+
+            0%,
+            94%,
+            100% {
+                transform: none;
+                filter: none
+            }
+
+            95% {
+                transform: translateX(-4px);
+                filter: hue-rotate(90deg)
+            }
+
+            97% {
+                transform: translateX(4px)
+            }
+        }
+
+        @keyframes glitch-2 {
+
+            0%,
+            92%,
+            100% {
+                transform: none;
+                filter: none
+            }
+
+            93% {
+                transform: translateX(6px);
+                filter: hue-rotate(-90deg)
+            }
+
+            96% {
+                transform: translateX(-2px)
+            }
+        }
+
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        /* ══════════════════════════════════════════
+       DIVIDER — فاصل بين السكاشن
+       ══════════════════════════════════════════ */
+        .divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--red), transparent);
+            opacity: .4;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--red-glow);
+        }
+
+        /* ══════════════════════════════════════════
+       ABOUT SECTION
+       ══════════════════════════════════════════ */
+        #about {
+            background: linear-gradient(to bottom, #07000a, #000);
+            display: flex;
+            align-items: center;
+            padding: 8rem 6rem;
+            gap: 6rem;
+        }
+
+        .about-left {
+            flex: 1;
+        }
+
+        .about-photo-wrap {
+            position: relative;
+            width: 320px;
+            height: 380px;
+            flex-shrink: 0;
+        }
+
+        .about-photo-frame {
+            position: absolute;
+            inset: 0;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 4px;
+            overflow: hidden;
+            background: var(--panel);
+        }
+
+        .about-photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(40%) contrast(1.1);
+            transition: filter .3s;
+        }
+
+        .about-photo-frame:hover img {
+            filter: grayscale(0%) contrast(1.2);
+        }
+
+        /* زوايا الفريم الحمرا */
+        .about-photo-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--red);
+            border-style: solid;
+            border-width: 0;
+        }
+
+        .about-photo-corner.tl {
+            top: -6px;
+            left: -6px;
+            border-top-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .about-photo-corner.tr {
+            top: -6px;
+            right: -6px;
+            border-top-width: 2px;
+            border-right-width: 2px;
+        }
+
+        .about-photo-corner.bl {
+            bottom: -6px;
+            left: -6px;
+            border-bottom-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .about-photo-corner.br {
+            bottom: -6px;
+            right: -6px;
+            border-bottom-width: 2px;
+            border-right-width: 2px;
+        }
+
+        /* بادج دايري */
+        .about-photo-badge {
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 100px;
+            height: 100px;
+            background: var(--red);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-hd);
+            font-size: .5rem;
+            letter-spacing: .1em;
+            text-align: center;
+            line-height: 1.4;
+            box-shadow: 0 0 30px var(--red-glow);
+            animation: spin-badge 20s linear infinite;
+        }
+
+        @keyframes spin-badge {
+            from {
+                transform: rotate(0deg)
+            }
+
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .about-photo-badge span {
+            animation: spin-badge 20s linear infinite reverse;
+        }
+
+        /* label و title للسكاشن */
+        .section-label {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .5em;
+            color: var(--red);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+        }
+
+        .section-label::before {
+            content: '';
+            display: block;
+            width: 30px;
+            height: 1px;
+            background: var(--red);
+        }
+
+        .section-title {
+            font-family: var(--font-hd);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 1.5rem;
+            letter-spacing: -.02em;
+        }
+
+        .section-title span {
+            color: var(--red);
+        }
+
+        .about-desc {
+            font-family: var(--font-bd);
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: var(--silver);
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        .about-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-top: 2.5rem;
+        }
+
+        .stat {
+            border: 1px solid rgba(255, 255, 255, .06);
+            border-radius: 4px;
+            padding: 1.2rem;
+            background: var(--panel);
+            position: relative;
+            overflow: hidden;
+            transition: border-color .25s, transform .25s;
+        }
+
+        .stat:hover {
+            border-color: var(--red);
+            transform: translateY(-3px);
+            box-shadow: 0 4px 20px var(--red-dim);
+        }
+
+        .stat::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--red), transparent);
+            opacity: 0;
+            transition: opacity .25s;
+        }
+
+        .stat:hover::before {
+            opacity: 1;
+        }
+
+        .stat-num {
+            font-family: var(--font-hd);
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--red);
+        }
+
+        .stat-label {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .2em;
+            color: var(--silver2);
+            margin-top: .3rem;
+        }
+
+        .skills-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .6rem;
+            margin-top: 2rem;
+        }
+
+        .skill-tag {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .15em;
+            color: var(--silver);
+            padding: .4rem .9rem;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 2px;
+            transition: all .2s;
+        }
+
+        .skill-tag:hover {
+            border-color: var(--red);
+            color: var(--red);
+            background: var(--red-dim);
+        }
+
+        /* ══════════════════════════════════════════
+       VENOM SECTION — الجزء التفاعلي
+       المشكلة الأساسية كانت: الصورتين كانوا مش متراكمين صح
+       الحل: نخلي الصورتين في نفس الحاوية بـ position:absolute
+       وصورة يوسف تظهر فقط في مكان الماوس عبر Canvas mask
+       ══════════════════════════════════════════ */
+        #venom-section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .venom-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 60% 80% at 50% 50%, rgba(80, 0, 0, .2), transparent),
+                radial-gradient(ellipse 100% 50% at 50% 100%, rgba(30, 0, 0, .4), transparent);
+            pointer-events: none;
+        }
+
+        .venom-bg-texture {
+            position: absolute;
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, .015) 0px, rgba(255, 255, 255, .015) 1px, transparent 1px, transparent 60px),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, .015) 0px, rgba(255, 255, 255, .015) 1px, transparent 1px, transparent 60px);
+            pointer-events: none;
+        }
+
+        .venom-instruct {
+            font-family: var(--font-mn);
+            font-size: .75rem;
+            letter-spacing: .4em;
+            color: var(--red);
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            animation: pulse-text 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-text {
+
+            0%,
+            100% {
+                opacity: .6
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        /* الحاوية الرئيسية للصورتين */
+        .venom-arena {
+            position: relative;
+            width: min(520px, 90vw);
+            height: min(620px, 95vw);
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: none;
+        }
+
+        /*
+     * طبقة فينوم — الصورة الأصلية دايما موجودة في الخلف
+     * مش بتتغير أبداً — بس brightness بيتغير خفيف
+     */
+        .venom-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .venom-layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* ★ فينوم دايما ظاهر — مش بيتغير للأسود */
+            filter: brightness(1) contrast(1.1);
+            transition: filter .3s;
+        }
+
+        /*
+     * طبقة يوسف — فوق فينوم مباشرة
+     * بتظهر فقط في منطقة الـ spotlight عن طريق CSS clip-path
+     * الـ Canvas بيحسب المنطقة وبيعمل clip-path دايناميكي
+     */
+        .yousef-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* في البداية مش ظاهرة */
+            clip-path: circle(0px at 50% 50%);
+            transition: clip-path 0s;
+            /* بيتحكم فيها الـ JS مباشرة */
+        }
+
+        .yousef-layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* fallback لو مفيش صورة */
+        .yousef-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a0000, #000);
+            font-family: var(--font-hd);
+            font-size: 6rem;
+            color: rgba(255, 80, 80, .25);
+        }
+
+        /*
+     * حلقة الـ spotlight — بتتحرك مع الماوس
+     * Z-index 3 — فوق كل حاجة إلا الـ overlay text
+     */
+        .spotlight-ring {
+            position: absolute;
+            z-index: 3;
+            border-radius: 50%;
+            pointer-events: none;
+            border: 2px solid rgba(192, 0, 10, 0);
+            box-shadow:
+                0 0 0 0 rgba(192, 0, 10, 0),
+                inset 0 0 30px rgba(192, 0, 10, 0);
+            transform: translate(-50%, -50%);
+            transition: opacity .3s;
+            opacity: 0;
+        }
+
+        /* "WE ARE VENOM" overlay — بيظهر لما تعمل hover */
+        .we-are-venom {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 4;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .4s;
+            padding-bottom: 80px;
+        }
+
+        .we-are-venom-text {
+            font-family: var(--font-hd);
+            font-size: clamp(1.2rem, 4vw, 2.2rem);
+            font-weight: 900;
+            letter-spacing: .15em;
+            color: #fff;
+            text-shadow: 0 0 30px var(--red), 0 0 60px rgba(192, 0, 10, .5);
+            text-align: center;
+            line-height: 1.3;
+            animation: war-flicker 3s step-end infinite;
+        }
+
+        @keyframes war-flicker {
+
+            0%,
+            94%,
+            100% {
+                opacity: 1
+            }
+
+            95% {
+                opacity: .3
+            }
+
+            97% {
+                opacity: .9
+            }
+        }
+
+        .venom-arena:hover .we-are-venom {
+            opacity: 1;
+        }
+
+        /* فريم الزوايا */
+        .venom-arena-border {
+            position: absolute;
+            inset: 0;
+            border: 1px solid rgba(192, 0, 10, .25);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .venom-corner {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-color: var(--red);
+            border-style: solid;
+            border-width: 0;
+            z-index: 6;
+        }
+
+        .venom-corner.tl {
+            top: 0;
+            left: 0;
+            border-top-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .venom-corner.tr {
+            top: 0;
+            right: 0;
+            border-top-width: 2px;
+            border-right-width: 2px;
+        }
+
+        .venom-corner.bl {
+            bottom: 0;
+            left: 0;
+            border-bottom-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .venom-corner.br {
+            bottom: 0;
+            right: 0;
+            border-bottom-width: 2px;
+            border-right-width: 2px;
+        }
+
+        .venom-corner-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--red);
+            border-radius: 50%;
+            z-index: 7;
+            box-shadow: 0 0 6px var(--red-glow);
+        }
+
+        .venom-corner-dot.tl {
+            top: -2px;
+            left: -2px;
+        }
+
+        .venom-corner-dot.tr {
+            top: -2px;
+            right: -2px;
+        }
+
+        .venom-corner-dot.bl {
+            bottom: -2px;
+            left: -2px;
+        }
+
+        .venom-corner-dot.br {
+            bottom: -2px;
+            right: -2px;
+        }
+
+        .venom-hud-tl,
+        .venom-hud-br {
+            position: absolute;
+            font-family: var(--font-mn);
+            font-size: .55rem;
+            letter-spacing: .15em;
+            color: rgba(192, 0, 10, .5);
+            z-index: 6;
+        }
+
+        .venom-hud-tl {
+            top: 10px;
+            left: 10px;
+        }
+
+        .venom-hud-br {
+            bottom: 10px;
+            right: 10px;
+            text-align: right;
+        }
+
+        .venom-label {
+            font-family: var(--font-hd);
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 900;
+            margin-top: 2.5rem;
+            letter-spacing: .1em;
+            text-align: center;
+        }
+
+        .venom-label span {
+            color: var(--red);
+        }
+
+        /* ══════════════════════════════════════════
+       PORTFOLIO SECTION — 3D Cards احترافية
+       ══════════════════════════════════════════ */
+        #portfolio {
+            background: linear-gradient(to bottom, #000, #06000d);
+            padding: 8rem 5rem;
+            perspective: 1200px;
+            /* للـ 3D cards */
+        }
+
+        .portfolio-header {
+            text-align: center;
+            margin-bottom: 5rem;
+        }
+
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+            gap: 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* ★ بطاقة البروجكت — 3D مع hover effects */
+        .proj-card {
+            position: relative;
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, .06);
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: none;
+            /* الحالة الابتدائية — قبل ما تظهر */
+            transform: translateY(60px) rotateX(8deg);
+            opacity: 0;
+            transition:
+                transform .5s cubic-bezier(.23, 1, .32, 1),
+                border-color .3s, box-shadow .3s, opacity .5s;
+            /* 3D transform-style */
+            transform-style: preserve-3d;
+        }
+
+        /* لما البطاقة تظهر */
+        .proj-card.card-visible {
+            transform: translateY(0) rotateX(0deg);
+            opacity: 1;
+        }
+
+        /* hover — 3D tilt + glow */
+        .proj-card:hover {
+            border-color: rgba(192, 0, 10, .5);
+            box-shadow:
+                0 20px 60px rgba(192, 0, 10, .2),
+                0 0 0 1px rgba(192, 0, 10, .1),
+                0 0 120px rgba(192, 0, 10, .05);
+        }
+
+        /* خلفية البطاقة */
+        .proj-card-bg {
+            height: 220px;
+            background: linear-gradient(135deg, #0d0d0d, #1a0000);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .proj-card-bg::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(192, 0, 10, .06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(192, 0, 10, .06) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .proj-card-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 60%, var(--panel));
+            pointer-events: none;
+        }
+
+        /* الـ Three.js canvas داخل كل بطاقة */
+        .proj-3d-canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .4s;
+        }
+
+        .proj-card:hover .proj-3d-canvas {
+            opacity: 1;
+        }
+
+        .proj-icon {
+            font-size: 3rem;
+            z-index: 2;
+            filter: drop-shadow(0 0 20px var(--red-glow));
+            animation: proj-float 3s ease-in-out infinite;
+        }
+
+        @keyframes proj-float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        .proj-num {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            z-index: 2;
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .2em;
+            color: var(--red);
+        }
+
+        .proj-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--red), transparent);
+            transform: scaleX(0);
+            transition: transform .4s;
+            z-index: 2;
+        }
+
+        .proj-card:hover .proj-line {
+            transform: scaleX(1);
+        }
+
+        .proj-body {
+            padding: 1.5rem;
+        }
+
+        .proj-title {
+            font-family: var(--font-hd);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            margin-bottom: .5rem;
+        }
+
+        .proj-desc {
+            font-family: var(--font-bd);
+            font-size: .9rem;
+            color: var(--silver2);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .proj-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .4rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .proj-tag {
+            font-family: var(--font-mn);
+            font-size: .6rem;
+            letter-spacing: .1em;
+            color: var(--red);
+            padding: .25rem .6rem;
+            border: 1px solid rgba(192, 0, 10, .3);
+            border-radius: 2px;
+        }
+
+        /* ★ لينك البروجكت — هنا تحط اللينك بتاعك */
+        .proj-link {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            font-family: var(--font-mn);
+            font-size: .7rem;
+            letter-spacing: .2em;
+            color: var(--white);
+            text-transform: uppercase;
+            transition: color .2s;
+            cursor: none;
+        }
+
+        .proj-link:hover {
+            color: var(--red);
+        }
+
+        .proj-link::after {
+            content: '→';
+            transition: transform .2s;
+        }
+
+        .proj-link:hover::after {
+            transform: translateX(4px);
+        }
+
+        /* progress bar داخل البطاقة */
+        .proj-progress {
+            height: 2px;
+            background: rgba(255, 255, 255, .06);
+            border-radius: 2px;
+            margin-top: .8rem;
+            overflow: hidden;
+        }
+
+        .proj-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--red), #ff6060);
+            border-radius: 2px;
+            transition: width 1s ease .3s;
+        }
+
+        .proj-card.card-visible .proj-progress-bar {
+            width: var(--prog, 80%);
+        }
+
+        /* typing animation للعنوان */
+        .proj-title-typed {
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: 2px solid var(--red);
+            width: 0;
+        }
+
+        .proj-card.card-visible .proj-title-typed {
+            animation: type-in .6s steps(20, end) .3s forwards;
+        }
+
+        @keyframes type-in {
+            from {
+                width: 0
+            }
+
+            to {
+                width: 100%;
+                border-right-color: transparent
+            }
+        }
+
+        /* ══════════════════════════════════════════
+       EXPERIENCE SECTION — timeline
+       ══════════════════════════════════════════ */
+        #experience {
+            background: linear-gradient(to bottom, #06000d, #000);
+            padding: 8rem 5rem;
+        }
+
+        .exp-wrap {
+            max-width: 800px;
+            margin: 4rem auto 0;
+            position: relative;
+        }
+
+        .exp-line {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, var(--red), rgba(192, 0, 10, .1));
+        }
+
+        .exp-item {
+            padding-left: 3rem;
+            margin-bottom: 3.5rem;
+            position: relative;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: opacity .6s, transform .6s;
+        }
+
+        .exp-item.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        .exp-dot {
+            position: absolute;
+            left: -5px;
+            top: 6px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: 0 0 12px var(--red-glow);
+        }
+
+        .exp-year {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .3em;
+            color: var(--red);
+            margin-bottom: .4rem;
+        }
+
+        .exp-role {
+            font-family: var(--font-hd);
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            margin-bottom: .3rem;
+        }
+
+        .exp-company {
+            font-family: var(--font-bd);
+            font-size: .9rem;
+            color: var(--silver2);
+            margin-bottom: .6rem;
+        }
+
+        .exp-desc {
+            font-family: var(--font-bd);
+            font-size: .95rem;
+            color: var(--silver);
+            line-height: 1.7;
+        }
+
+        /* ══════════════════════════════════════════
+       CONTACT SECTION
+       ══════════════════════════════════════════ */
+        #contact {
+            background: #000;
+            padding: 8rem 4rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #contact::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(80, 0, 0, .18), transparent);
+            pointer-events: none;
+        }
+
+        .contact-inner {
+            position: relative;
+            z-index: 1;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .contact-mega {
+            font-family: var(--font-hd);
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            line-height: .95;
+            letter-spacing: -.02em;
+            background: linear-gradient(135deg, #fff 40%, var(--red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 2rem;
+        }
+
+        .contact-sub {
+            font-family: var(--font-bd);
+            font-size: 1.1rem;
+            color: var(--silver);
+            line-height: 1.7;
+            margin-bottom: 3rem;
+        }
+
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1rem;
+            margin-top: 2.5rem;
+        }
+
+        .social-card {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            padding: .9rem 1.2rem;
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 4px;
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .15em;
+            color: var(--silver);
+            text-transform: uppercase;
+            transition: all .25s;
+            cursor: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .social-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--red);
+            transform: translateX(-100%);
+            transition: transform .3s;
+            z-index: 0;
+        }
+
+        .social-card:hover {
+            border-color: var(--red);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .social-card:hover::before {
+            transform: translateX(0);
+        }
+
+        .social-card span,
+        .social-card svg {
+            position: relative;
+            z-index: 1;
+        }
+
+        .social-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .contact-direct {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .contact-pill {
+            font-family: var(--font-mn);
+            font-size: .7rem;
+            letter-spacing: .2em;
+            color: var(--silver);
+            padding: .6rem 1.4rem;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 20px;
+            transition: all .25s;
+            cursor: none;
+        }
+
+        .contact-pill:hover {
+            border-color: var(--red);
+            color: var(--red);
+            box-shadow: 0 0 20px var(--red-dim);
+        }
+
+        /* ══════════════════════════════════════════
+       FOOTER
+       ══════════════════════════════════════════ */
+        footer {
+            background: #000;
+            border-top: 1px solid rgba(255, 255, 255, .05);
+            padding: 2.5rem 5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-logo {
+            font-family: var(--font-hd);
+            font-size: .85rem;
+            font-weight: 900;
+            letter-spacing: .15em;
+            cursor: none;
+        }
+
+        .footer-logo span {
+            color: var(--red);
+        }
+
+        .footer-copy {
+            font-family: var(--font-mn);
+            font-size: .65rem;
+            letter-spacing: .2em;
+            color: var(--silver2);
+        }
+
+        .footer-red {
+            color: var(--red);
+        }
+
+        /* ══════════════════════════════════════════
+       SCROLL REVEAL — كلاسات عشان reveal on scroll
+       ══════════════════════════════════════════ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity .8s ease-out, transform .8s ease-out;
+        }
+
+        .reveal-left {
+            opacity: 0;
+            transform: translateX(-50px);
+            transition: opacity .8s, transform .8s;
+        }
+
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(50px);
+            transition: opacity .8s, transform .8s;
+        }
+
+        .reveal.visible,
+        .reveal-left.visible,
+        .reveal-right.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* ══════════════════════════════════════════
+       RESPONSIVE — موبايل
+       ══════════════════════════════════════════ */
+        @media(max-width:900px) {
+            nav {
+                padding: 1rem 1.5rem;
+            }
+
+            .nav-links {
+                gap: 1.5rem;
+            }
+
+            #about {
+                flex-direction: column;
+                padding: 6rem 2rem;
+                gap: 3rem;
+                align-items: center;
+            }
+
+            .about-photo-wrap {
+                width: 280px;
+                height: 320px;
+            }
+
+            #portfolio {
+                padding: 6rem 2rem;
+            }
+
+            #experience {
+                padding: 6rem 2rem;
+            }
+
+            footer {
+                padding: 2rem;
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media(max-width:600px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero-cta {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .about-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .social-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ★ CUSTOM CURSOR — النقطة الحمرا والحلقة -->
+    <div id="cur"></div>
+    <div id="cur-ring"></div>
+
+    <!-- ══════════════════════════════════════════
+       LOADER — شاشة التحميل
+       ══════════════════════════════════════════ -->
+    <div id="loader">
+        <!-- ★ كانفاس الـ Three.js 3D في خلفية اللودر -->
+        <canvas id="loader-3d"></canvas>
+
+        <div class="ld-grid"></div>
+        <div class="ld-tendrils" id="ld-tendrils"></div>
+
+        <div class="ld-center">
+            <div class="ld-venom-eye">
+                <div class="ld-pupil"></div>
+            </div>
+            <div class="ld-logo"><span class="ld-glitch" data-text="YH">YH</span></div>
+            <div class="ld-name">YOUSEF HARBY</div>
+            <div class="ld-title">FULL STACK DEVELOPER</div>
+            <div class="ld-bar-wrap">
+                <div class="ld-bar" id="ld-bar"></div>
+            </div>
+            <div class="ld-meta">
+                <div class="ld-pct" id="ld-pct">0%</div>
+                <div class="ld-msg" id="ld-msg">INITIALIZING...</div>
+            </div>
+        </div>
+    </div><!-- /loader -->
+
+    <!-- ══════════════════════════════════════════
+       NAV — شريط التنقل
+       ══════════════════════════════════════════ -->
+    <nav id="nav">
+        <div class="nav-logo">YOUSEF<span>.</span>HARBY</div>
+        <ul class="nav-links">
+            <li><a href="#hero">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#venom-section">Character</a></li>
+            <li><a href="#portfolio">Portfolio</a></li>
+            <li><a href="#experience">Experience</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </nav>
+
+    <!-- ══════════════════════════════════════════
+       HERO SECTION
+       ══════════════════════════════════════════ -->
+    <section id="hero">
+        <div class="hero-grid"></div>
+        <div class="hero-scanline"></div>
+        <div class="hero-particles" id="hero-particles"></div>
+        <div class="hero-eyebrow">Portfolio 2025 — Full Stack Developer</div>
+        <h1 class="hero-name">
+            <span class="glitch-text" data-text="YOUSEF">YOUSEF</span><br>
+            <span class="glitch-text" data-text="HARBY">HARBY</span>
+        </h1>
+        <p class="hero-tagline">Developer &nbsp;·&nbsp; Designer &nbsp;·&nbsp; Innovator</p>
+        <p class="hero-typewriter" id="hero-tw"></p>
+        <div class="hero-cta">
+            <a href="#portfolio" class="btn btn-primary">View Projects</a>
+            <a href="#contact" class="btn btn-outline">Get In Touch</a>
+        </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════════════════════════
+       ABOUT SECTION
+       ══════════════════════════════════════════ -->
+    <section id="about">
+        <div class="about-photo-wrap reveal-left">
+            <div class="about-photo-frame">
+                <!--
+          ★ صورة الـ About
+          اسم الملف: yousef.png
+          حطها في نفس الفولدر مع الـ HTML
+        -->
+                <img src="yousef.png" alt="Yousef Harby" onerror="this.style.display='none'" />
+                <div
+                    style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-hd);font-size:4rem;color:rgba(255,255,255,.07);">
+                    YH</div>
+            </div>
+            <div class="about-photo-corner tl"></div>
+            <div class="about-photo-corner tr"></div>
+            <div class="about-photo-corner bl"></div>
+            <div class="about-photo-corner br"></div>
+            <div class="about-photo-badge">
+                <span style="font-size:.55rem;line-height:1.5;text-align:center;">FULL<br>STACK<br>DEV</span>
+            </div>
+        </div>
+        <div class="about-left reveal-right">
+            <div class="section-label">About Me</div>
+            <h2 class="section-title">This Is My<br><span>Portfolio</span></h2>
+            <p class="about-desc">I'm <strong style="color: var(--red);">Yousef Harby</strong> — a creative Full Stack
+                Developer with a passion for
+                building immersive digital experiences that merge technical precision with bold design thinking.</p>
+            <p class="about-desc">With deep expertise in modern frontend frameworks, backend architecture, and UI/UX
+                design, I craft solutions that are not just functional — but unforgettable.</p>
+            <div class="about-stats">
+                <div class="stat">
+                    <div class="stat-num">5+</div>
+                    <div class="stat-label">Projects Shipped</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num">3+</div>
+                    <div class="stat-label">Years XP</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num">100%</div>
+                    <div class="stat-label">Dedication</div>
+                </div>
+            </div>
+            <div class="skills-grid">
+                <span class="skill-tag">HTML/CSS</span><span class="skill-tag">JavaScript</span><span
+                    class="skill-tag">React</span>
+                <span class="skill-tag">Node.js</span><span class="skill-tag">Three.js</span><span
+                    class="skill-tag">UI/UX</span>
+                <span class="skill-tag">Figma</span><span class="skill-tag">Git</span><span
+                    class="skill-tag">Python</span><span class="skill-tag">SQL</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════════════════════════
+       VENOM SECTION — التفاعل بالماوس
+       ══════════════════════════════════════════ -->
+    <section id="venom-section">
+        <div class="venom-bg"></div>
+        <div class="venom-bg-texture"></div>
+        <div class="section-label reveal" style="justify-content:center;margin-bottom:.5rem;">Character</div>
+        <h2 class="section-title reveal" style="text-align:center;margin-bottom:.5rem;">My <span
+                style="color:var(--red)">Alter Ego</span></h2>
+        <p class="venom-instruct reveal">[ Hover to reveal the symbiote ]</p>
+
+        <!--
+      الحاوية الرئيسية
+      بتحتوي على:
+        1. .venom-layer  — صورة فينوم (دايما ظاهرة)
+        2. .yousef-layer — صورتك (تظهر فقط عند الماوس)
+        3. .spotlight-ring — الحلقة المتحركة
+        4. .we-are-venom — نص يظهر عند الهوفر
+    -->
+        <div class="venom-arena" id="venom-arena">
+
+            <!-- طبقة 1: فينوم — دايما في الخلف وظاهرة -->
+            <div class="venom-layer" id="venom-layer">
+                <!--
+          ★ صورة فينوم
+          اسم الملف: venom.png
+          حطها في نفس الفولدر مع الـ HTML
+          لو مفيش صورة، هتظهر SVG اللي تحت
+        -->
+                <img src="venom.png" alt="Venom" id="venom-img"
+                    onerror="this.style.display='none';document.getElementById('venom-svg-fallback').style.display='flex'" />
+                <!-- SVG fallback لو مفيش صورة فينوم -->
+                <div id="venom-svg-fallback"
+                    style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#0a0000;">
+                    <svg viewBox="0 0 500 700" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+                        <defs>
+                            <radialGradient id="bg2" cx="50%" cy="40%" r="60%">
+                                <stop offset="0%" stop-color="#1a1a1a" />
+                                <stop offset="100%" stop-color="#000" />
+                            </radialGradient>
+                            <radialGradient id="eg2" cx="50%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#fff" />
+                                <stop offset="100%" stop-color="#aaa" />
+                            </radialGradient>
+                            <radialGradient id="tg2" cx="50%" cy="0%" r="100%">
+                                <stop offset="0%" stop-color="#cc0008" />
+                                <stop offset="100%" stop-color="#880005" />
+                            </radialGradient>
+                        </defs>
+                        <ellipse cx="250" cy="155" rx="105" ry="118" fill="#0d0d0d" />
+                        <path
+                            d="M 150 280 Q 120 300 115 370 Q 110 440 125 490 Q 140 540 180 560 Q 220 575 250 575 Q 280 575 320 560 Q 360 540 375 490 Q 390 440 385 370 Q 380 300 350 280 Q 320 265 250 262 Q 180 265 150 280Z"
+                            fill="url(#bg2)" />
+                        <path
+                            d="M 168 130 Q 148 110 155 88 Q 162 68 185 72 Q 208 76 215 100 Q 220 120 205 138 Q 188 150 168 130Z"
+                            fill="url(#eg2)" />
+                        <path
+                            d="M 332 130 Q 352 110 345 88 Q 338 68 315 72 Q 292 76 285 100 Q 280 120 295 138 Q 312 150 332 130Z"
+                            fill="url(#eg2)" />
+                        <path d="M 180 185 Q 250 250 320 185 Q 310 230 250 252 Q 190 230 180 185Z" fill="#111" />
+                        <rect x="183" y="188" width="20" height="30" rx="2" fill="white" />
+                        <rect x="208" y="193" width="18" height="32" rx="2" fill="white" />
+                        <rect x="231" y="195" width="17" height="34" rx="2" fill="white" />
+                        <rect x="252" y="195" width="17" height="34" rx="2" fill="white" />
+                        <rect x="274" y="193" width="18" height="32" rx="2" fill="white" />
+                        <rect x="297" y="188" width="20" height="30" rx="2" fill="white" />
+                        <path d="M 215 230 Q 250 265 285 230 Q 275 275 250 295 Q 225 275 215 230Z" fill="url(#tg2)" />
+                        <path d="M 250 260 L 250 292" stroke="#aa0006" stroke-width="2" opacity=".6" />
+                    </svg>
+                </div>
+            </div>
+
+            <!-- طبقة 2: صورتك — بتظهر فقط عند الماوس عبر clip-path -->
+            <div class="yousef-layer" id="yousef-layer">
+                <!--
+          ★ صورتك الشخصية
+          اسم الملف: yousef.png
+          حطها في نفس الفولدر مع الـ HTML
+          دي الصورة اللي بتظهر في دائرة الـ spotlight
+        -->
+                <img src="yousef1.png" alt="Yousef Harby" id="yousef-img"
+                    onerror="this.style.display='none';document.getElementById('yousef-placeholder').style.display='flex'" />
+                <!-- placeholder لو مفيش صورة شخصية -->
+                <div id="yousef-placeholder"
+                    style="display:none;width:100%;height:100%;background:linear-gradient(135deg,#1a0000,#000);align-items:center;justify-content:center;font-family:var(--font-hd);font-size:6rem;color:rgba(255,80,80,.25);">
+                    YH</div>
+            </div>
+
+            <!-- حلقة الـ spotlight المتحركة مع الماوس -->
+            <div class="spotlight-ring" id="spotlight-ring"></div>
+
+            <!-- "WE ARE VENOM" يظهر عند الهوفر -->
+            <div class="we-are-venom">
+                <div class="we-are-venom-text">WE ARE<br><span style="color:var(--red);font-size:1.4em;">VENOM</span>
+                </div>
+            </div>
+
+            <!-- فريم الزوايا الحمرا -->
+            <div class="venom-arena-border"></div>
+            <div class="venom-corner tl"></div>
+            <div class="venom-corner tr"></div>
+            <div class="venom-corner bl"></div>
+            <div class="venom-corner br"></div>
+            <div class="venom-corner-dot tl"></div>
+            <div class="venom-corner-dot tr"></div>
+            <div class="venom-corner-dot bl"></div>
+            <div class="venom-corner-dot br"></div>
+            <div class="venom-hud-tl">SYM-001 // ACTIVE</div>
+            <div class="venom-hud-br" id="venom-coords">X:--- Y:---</div>
+        </div><!-- /venom-arena -->
+
+        <div class="venom-label reveal" style="margin-top:2.5rem;">VENOM &nbsp;<span>×</span>&nbsp; YOUSEF</div>
+        <p style="font-family:var(--font-mn);font-size:.7rem;letter-spacing:.25em;color:var(--silver2);margin-top:.8rem;"
+            class="reveal">WE ARE HARBY</p>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════════════════════════
+       PORTFOLIO SECTION — البروجكتات
+       ══════════════════════════════════════════ -->
+    <section id="portfolio">
+        <div class="portfolio-header reveal">
+            <div class="section-label" style="justify-content:center;">My Work</div>
+            <h2 class="section-title">Selected <span>Projects</span></h2>
+            <p style="font-family:var(--font-bd);color:var(--silver2);font-size:1rem;margin-top:.5rem;">Five worlds I
+                built from nothing</p>
+        </div>
+
+        <div class="portfolio-grid">
+
+            <!--
+        ★ بطاقة بروجكت 1
+        عشان تحط صورة: غير .proj-card-bg وزود <img>
+        عشان تحط لينك: غير href في <a class="proj-link">
+        عشان تحط اسم حقيقي: غير نص .proj-title
+      -->
+            <div class="proj-card" data-delay="0">
+                <div class="proj-card-bg">
+                    <!-- ★ Three.js canvas — بتظهر عند الهوفر كـ 3D particles -->
+                    <canvas class="proj-3d-canvas" data-shape="sphere"></canvas>
+                    <div class="proj-icon">⚡</div>
+                    <div class="proj-num">01</div>
+                    <div class="proj-line"></div>
+                    <img src="1.jpg" alt="Project Alpha"
+                        style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+
+                </div>
+                <div class="proj-body">
+                    <!-- ★ اسم البروجكت — غيره لاسمك الحقيقي -->
+                    <div class="proj-title proj-title-typed">Protfolio</div>
+                    <!-- ★ وصف البروجكت -->
+                    <div class="proj-desc">A high-performance web application with real-time data visualization and
+                        blazing-fast UI.</div>
+                    <div class="proj-tags">
+                        <span class="proj-tag">React</span>
+                        <span class="proj-tag">Node.js</span>
+                        <span class="proj-tag">WebSocket</span>
+                    </div>
+                    <!-- ★ progress bar — غير --prog لنسبة اكتمال البروجكت -->
+                    <div class="proj-progress">
+                        <div class="proj-progress-bar" style="--prog:90%"></div>
+                    </div>
+                    <!--
+            ★ لينك البروجكت
+            غير href="#" للينك الحقيقي بتاع البروجكت
+            مثلا: href="https://project-alpha.netlify.app"
+          -->
+                    <a href="https://youdefharby407-blip.github.io/My-Portfolio/" class="proj-link"
+                        style="margin-top:1rem;display:inline-flex;">Visit Site</a>
+                </div>
+            </div>
+
+            <!-- بطاقة 2 -->
+            <div class="proj-card" data-delay="150">
+                <div class="proj-card-bg" style="background:linear-gradient(135deg,#0a0d0a,#001a00);">
+                    <canvas class="proj-3d-canvas" data-shape="torus"></canvas>
+                    <div class="proj-icon">🌐</div>
+                    <div class="proj-num">02</div>
+                    <div class="proj-line"></div>
+
+                    <img src="2.jpg" alt="E-Commerse Website"
+                        style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+
+
+                </div>
+                <div class="proj-body">
+                    <div class="proj-title proj-title-typed">Brand Website</div>
+                    <div class="proj-desc">An immersive 3D landing page with Three.js, parallax physics and animated
+                        environments.</div>
+                    <div class="proj-tags">
+                        <span class="proj-tag">Three.js</span>
+                        <span class="proj-tag">GSAP</span>
+                        <span class="proj-tag">CSS3D</span>
+                    </div>
+                    <div class="proj-progress">
+                        <div class="proj-progress-bar" style="--prog:85%"></div>
+                    </div>
+                    <!-- ★ غير الـ href للينك البروجكت الحقيقي -->
+                    <a href="https://youdefharby407-blip.github.io/Om-nour/" class="proj-link"
+                        style="margin-top:1rem;display:inline-flex;">Visit Site</a>
+                </div>
+            </div>
+
+            <!-- بطاقة 3 -->
+            <div class="proj-card" data-delay="300">
+                <div class="proj-card-bg" style="background:linear-gradient(135deg,#0a000d,#100010);">
+                    <canvas class="proj-3d-canvas" data-shape="icosahedron"></canvas>
+                    <div class="proj-icon">🔐</div>
+                    <div class="proj-num">03</div>
+                    <div class="proj-line"></div>
+
+                    <img src="3.jpg" alt="E-Commerse Website"
+                        style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+
+
+                </div>
+                <div class="proj-body">
+                    <div class="proj-title proj-title-typed">E-Commerse Website</div>
+                    <div class="proj-desc">Full-stack SaaS platform with auth, dashboard analytics, and subscription
+                        billing.</div>
+                    <div class="proj-tags">
+                        <span class="proj-tag">Next.js</span>
+                        <span class="proj-tag">Stripe</span>
+                        <span class="proj-tag">MongoDB</span>
+                    </div>
+                    <div class="proj-progress">
+                        <div class="proj-progress-bar" style="--prog:95%"></div>
+                    </div>
+                    <!-- ★ غير الـ href للينك البروجكت الحقيقي -->
+                    <a href="https://youdefharby407-blip.github.io/Sedra-Store/" class="proj-link"
+                        style="margin-top:1rem;display:inline-flex;">Visit Site</a>
+                </div>
+            </div>
+
+            <!-- بطاقة 4 -->
+            <div class="proj-card" data-delay="450">
+                <div class="proj-card-bg" style="background:linear-gradient(135deg,#0d0a00,#1a1000);">
+                    <canvas class="proj-3d-canvas" data-shape="octahedron"></canvas>
+                    <div class="proj-icon">🤖</div>
+                    <div class="proj-num">04</div>
+                    <div class="proj-line"></div>
+
+                    <img src="4.jpg" alt="Yousef Protfolio V2"
+                        style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+
+
+
+                </div>
+                <div class="proj-body">
+                    <div class="proj-title proj-title-typed">Yousef Protfolio V2</div>
+                    <div class="proj-desc">AI-powered content platform with LLM APIs, custom chat interface and smart
+                        workflows.</div>
+                    <div class="proj-tags">
+                        <span class="proj-tag">Python</span>
+                        <span class="proj-tag">OpenAI</span>
+                        <span class="proj-tag">FastAPI</span>
+                    </div>
+                    <div class="proj-progress">
+                        <div class="proj-progress-bar" style="--prog:80%"></div>
+                    </div>
+                    <!-- ★ غير الـ href للينك البروجكت الحقيقي -->
+                    <a href="https://youdefharby407-blip.github.io/My-Protifolio-3/" class="proj-link"
+                        style="margin-top:1rem;display:inline-flex;">Visit Site</a>
+                </div>
+            </div>
+
+            <!-- بطاقة 5 -->
+            <div class="proj-card" data-delay="600">
+                <div class="proj-card-bg" style="background:linear-gradient(135deg,#0a000a,#1a0010);">
+                    <canvas class="proj-3d-canvas" data-shape="dodecahedron"></canvas>
+                    <div class="proj-icon">📱</div>
+                    <div class="proj-num">05</div>
+                    <div class="proj-line"></div>
+
+                    <img src="5.jpg" alt="Yousef Protfolio V1"
+                        style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+
+
+
+                </div>
+                <div class="proj-body">
+                    <div class="proj-title proj-title-typed">Yousef Protfolio V1</div>
+                    <div class="proj-desc">Cross-platform mobile app with offline-first architecture, push notifications
+                        and native animations.</div>
+                    <div class="proj-tags">
+                        <span class="proj-tag">React Native</span>
+                        <span class="proj-tag">Firebase</span>
+                        <span class="proj-tag">Redux</span>
+                    </div>
+                    <div class="proj-progress">
+                        <div class="proj-progress-bar" style="--prog:75%"></div>
+                    </div>
+                    <!-- ★ غير الـ href للينك البروجكت الحقيقي -->
+                    <a href="https://youdefharby407-blip.github.io/My-Protifolio/" class="proj-link"
+                        style="margin-top:1rem;display:inline-flex;">Visit Site</a>
+                </div>
+            </div>
+
+        </div><!-- /portfolio-grid -->
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════════════════════════
+       EXPERIENCE SECTION — Timeline
+       ══════════════════════════════════════════ -->
+    <section id="experience">
+        <div class="reveal" style="text-align:center;margin-bottom:1rem;">
+            <div class="section-label" style="justify-content:center;">Journey</div>
+            <h2 class="section-title">My <span>Experience</span></h2>
+        </div>
+        <div class="exp-wrap">
+            <div class="exp-line"></div>
+            <div class="exp-item">
+                <div class="exp-dot"></div>
+                <div class="exp-year">2024 — PRESENT</div>
+                <div class="exp-role">Senior Full Stack Developer</div>
+                <div class="exp-company">Freelance & Independent Projects</div>
+                <div class="exp-desc">Architecting and delivering end-to-end web solutions for clients across multiple
+                    industries.</div>
+            </div>
+            <div class="exp-item">
+                <div class="exp-dot"></div>
+                <div class="exp-year">2022 — 2024</div>
+                <div class="exp-role">Frontend Engineer</div>
+                <div class="exp-company">Tech Startup — Cairo, Egypt</div>
+                <div class="exp-desc">Led frontend development for a SaaS product, reducing load times by 60% through
+                    advanced optimization.</div>
+            </div>
+            <div class="exp-item">
+                <div class="exp-dot"></div>
+                <div class="exp-year">2021 — 2022</div>
+                <div class="exp-role">Junior Web Developer</div>
+                <div class="exp-company">Digital Agency</div>
+                <div class="exp-desc">Developed responsive websites for diverse clients, mastering JavaScript, CSS
+                    animations, and CMS integrations.</div>
+            </div>
+            <div class="exp-item">
+                <div class="exp-dot"></div>
+                <div class="exp-year">2019 — 2021</div>
+                <div class="exp-role">Self-taught Developer</div>
+                <div class="exp-company">Online & Open Source</div>
+                <div class="exp-desc">Built the foundation — hundreds of projects, countless hours, and an unquenchable
+                    appetite for building things.</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════════════════════════════════
+       CONTACT SECTION
+       ══════════════════════════════════════════ -->
+    <section id="contact">
+        <div class="contact-inner">
+            <div class="section-label reveal" style="justify-content:center;">Get In Touch</div>
+            <div class="contact-mega reveal">LET'S<br>BUILD.</div>
+            <p class="contact-sub reveal">Have a project in mind? Want to collaborate? Or just say hello? I'm always
+                open to the right opportunity.</p>
+
+            <!-- روابط مباشرة للتواصل -->
+            <div class="contact-direct reveal">
+                <!--
+          ★ بيانات التواصل — غيّرها ببياناتك الحقيقية
+        -->
+                <a href="mailto:yousefharbydev@gmail.com" class="contact-pill">✉ yousefharbydev@gmail.com</a>
+                <a href="tel:+201146164155" class="contact-pill">📞 +20 114 616 4155</a>
+                <a href="https://wa.me/201146164155" target="_blank" class="contact-pill">💬 WhatsApp</a>
+                <a href="https://t.me/yousef_harby" target="_blank" class="contact-pill">✈ Telegram</a>
+            </div>
+
+            <!-- شبكة السوشيال ميديا -->
+            <div class="social-grid reveal">
+                <!-- TikTok -->
+                <a href="https://tiktok.com/@golden.yousef" target="_blank" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.17 8.17 0 004.79 1.54V6.78a4.85 4.85 0 01-1.02-.09z" />
+                    </svg>
+                    <span>@golden.yousef</span>
+                </a>
+                <!-- Instagram -->
+                <a href="https://instagram.com/yousefharbyhd" target="_blank" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
+                    </svg>
+                    <span>@yousefharbyhd</span>
+                </a>
+                <!-- Discord -->
+                <a href="https://discord.com/users/yousef.harby" target="_blank" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                    </svg>
+                    <span>yousef.harby</span>
+                </a>
+                <!-- Gmail -->
+                <a href="mailto:yousefharbydev@gmail.com" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 010 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" />
+                    </svg>
+                    <span>yousefharbydev</span>
+                </a>
+                <!-- WhatsApp -->
+                <a href="https://wa.me/201146164155" target="_blank" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                    </svg>
+                    <span>+20 114 616 4155</span>
+                </a>
+                <!-- Telegram -->
+                <a href="https://t.me/+201146164155" target="_blank" class="social-card">
+                    <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+                    </svg>
+                    <span>yousef harby</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+       FOOTER
+       ══════════════════════════════════════════ -->
+    <footer>
+        <div class="footer-logo">YOUSEF<span>.</span>HARBY</div>
+        <div class="footer-copy">© 2025 Yousef Harby. Crafted with <span class="footer-red">♥</span> & Code.</div>
+        <div class="footer-copy" style="font-size:.6rem;">WE ARE HARBY.</div>
+    </footer>
+
+    <!-- ══════════════════════════════════════════
+       JAVASCRIPT — كل الـ JS في مكان واحد
+       ══════════════════════════════════════════ -->
+    <script>
+        /* ═══════════════════════════════════════════════════
+           LOADER — Three.js 3D في الخلفية + شريط التقدم
+           ═══════════════════════════════════════════════════ */
+        (function initLoader() {
+
+            /* ── Three.js setup للـ loader ── */
+            const canvas3d = document.getElementById('loader-3d');
+            let loaderScene, loaderCamera, loaderRenderer, loaderMesh;
+
+            try {
+                // إنشاء الـ scene والـ camera
+                loaderScene = new THREE.Scene();
+                loaderCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+                loaderCamera.position.z = 5;
+
+                // الـ renderer بالكانفاس بتاع اللودر
+                loaderRenderer = new THREE.WebGLRenderer({ canvas: canvas3d, alpha: true, antialias: true });
+                loaderRenderer.setSize(window.innerWidth, window.innerHeight);
+                loaderRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+                // شكل الـ 3D — icosahedron (كرة مضلعة) بنقاط حمرا
+                const geo = new THREE.IcosahedronGeometry(2, 1);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: 0xc0000a,
+                    wireframe: true,  // wireframe بدل solid — أكثر احترافية
+                    opacity: 0.15,
+                    transparent: true
+                });
+                loaderMesh = new THREE.Mesh(geo, mat);
+                loaderScene.add(loaderMesh);
+
+                // إضافة نجوم (particles) في الخلفية
+                const starsGeo = new THREE.BufferGeometry();
+                const starsCount = 500;
+                const starsPos = new Float32Array(starsCount * 3);
+                for (let i = 0; i < starsCount * 3; i++) {
+                    starsPos[i] = (Math.random() - 0.5) * 40;
+                }
+                starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+                const starsMat = new THREE.PointsMaterial({ color: 0xc0000a, size: 0.03, opacity: 0.3, transparent: true });
+                const stars = new THREE.Points(starsGeo, starsMat);
+                loaderScene.add(stars);
+
+                // loop الأنيميشن
+                function animateLoader() {
+                    if (!document.getElementById('loader').style.display || document.getElementById('loader').style.display !== 'none') {
+                        requestAnimationFrame(animateLoader);
+                        loaderMesh.rotation.x += 0.003;
+                        loaderMesh.rotation.y += 0.005;
+                        stars.rotation.y += 0.0005;
+                        loaderRenderer.render(loaderScene, loaderCamera);
+                    }
+                }
+                animateLoader();
+
+                // resize handler
+                window.addEventListener('resize', () => {
+                    loaderCamera.aspect = window.innerWidth / window.innerHeight;
+                    loaderCamera.updateProjectionMatrix();
+                    loaderRenderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            } catch (e) {
+                // لو Three.js مش شغال — مش مشكلة، اللودر بيشتغل بدونه
+                console.warn('Three.js loader skipped:', e);
+            }
+
+            /* ── tendrils — خيوط حمرا ── */
+            const wrap = document.getElementById('ld-tendrils');
+            for (let i = 0; i < 22; i++) {
+                const t = document.createElement('div');
+                t.className = 'tendril';
+                t.style.cssText = `left:${3 + Math.random() * 94}%;height:${80 + Math.random() * 280}px;--d:${1.8 + Math.random() * 2.5}s;--delay:${Math.random() * 4}s;--tx:${(Math.random() - .5) * 80}px;`;
+                wrap.appendChild(t);
+            }
+
+            /* ── progress bar ── */
+            const messages = ['INITIALIZING...', 'LOADING SYMBIOTE...', 'BINDING VENOM...', 'PREPARING PORTFOLIO...', 'ALMOST READY...', 'WE ARE HARBY.'];
+            const bar = document.getElementById('ld-bar');
+            const pct = document.getElementById('ld-pct');
+            const msg = document.getElementById('ld-msg');
+            const loader = document.getElementById('loader');
+            let progress = 0;
+
+            const interval = setInterval(() => {
+                progress = Math.min(100, progress + Math.random() * 7 + 2);
+                bar.style.width = progress + '%';
+                pct.textContent = Math.floor(progress) + '%';
+                msg.textContent = messages[Math.min(messages.length - 1, Math.floor((progress / 100) * messages.length))];
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loader.style.transition = 'opacity 1s ease-out,transform 1s ease-out';
+                        loader.style.opacity = '0';
+                        loader.style.transform = 'scale(1.04)';
+                        setTimeout(() => {
+                            loader.style.display = 'none';
+                            initSite(); // ابدأ الموقع بعد اللودر
+                        }, 1000);
+                    }, 500);
+                }
+            }, 75);
+        })();
+
+        /* ═══════════════════════════════════════════════════
+           initSite — بيتشغل بعد ما اللودر يخلص
+           ═══════════════════════════════════════════════════ */
+        function initSite() {
+            initCursor();       // الكرسور المخصص
+            initTypewriter();   // الكتابة التلقائية
+            initParticles();    // جزيئات الهيرو
+            initScrollReveal(); // ظهور العناصر عند السكرول
+            initVenomSpotlight(); // ★ الـ spotlight الجديد (الإصلاح الأساسي)
+            initCardReveal();   // ظهور بطاقات البروجكتات
+            initCard3D();       // Three.js على بطاقات البروجكتات
+            initParallax();     // باراليكس بسيط
+        }
+
+        /* ═══════════════════════════════════════════════════
+           CURSOR — نقطة حمرا وحلقة متحركة
+           ═══════════════════════════════════════════════════ */
+        function initCursor() {
+            const cur = document.getElementById('cur');
+            const ring = document.getElementById('cur-ring');
+            let mx = 0, my = 0, rx = 0, ry = 0;
+
+            // تتبع الماوس — تحديث النقطة فوراً
+            document.addEventListener('mousemove', e => {
+                mx = e.clientX; my = e.clientY;
+                cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+            });
+
+            // الحلقة بتتحرك ببطء أكثر (lerp)
+            (function animRing() {
+                rx += (mx - rx) * .12; ry += (my - ry) * .12;
+                ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+                requestAnimationFrame(animRing);
+            })();
+
+            // تكبير الكرسور عند hover على العناصر التفاعلية
+            document.querySelectorAll('a,button,.btn,.proj-card,.skill-tag,.social-card,.contact-pill').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    cur.style.width = '20px'; cur.style.height = '20px';
+                    ring.style.width = '60px'; ring.style.height = '60px';
+                    ring.style.borderColor = 'rgba(192,0,10,1)';
+                });
+                el.addEventListener('mouseleave', () => {
+                    cur.style.width = '10px'; cur.style.height = '10px';
+                    ring.style.width = '38px'; ring.style.height = '38px';
+                    ring.style.borderColor = 'rgba(192,0,10,.7)';
+                });
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════
+           TYPEWRITER — نص بيتكتب ويتمسح تلقائياً
+           ═══════════════════════════════════════════════════ */
+        function initTypewriter() {
+            const el = document.getElementById('hero-tw');
+            const phrases = [
+                'Building the web of tomorrow.',
+                'Crafting immersive experiences.',
+                'Code is my superpower.',
+                'From idea to reality — fast.',
+                'Clean code. Bold design.'
+            ];
+            let pi = 0, ci = 0, deleting = false;
+
+            function type() {
+                const phrase = phrases[pi];
+                el.textContent = deleting ? phrase.slice(0, ci - 1) : phrase.slice(0, ci + 1);
+                if (!deleting) {
+                    ci++;
+                    if (ci === phrase.length) { deleting = true; setTimeout(type, 2000); return; }
+                } else {
+                    ci--;
+                    if (ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; }
+                }
+                setTimeout(type, deleting ? 40 : 80);
+            }
+            type();
+        }
+
+        /* ═══════════════════════════════════════════════════
+           HERO PARTICLES — جزيئات حمرا بتطير لفوق
+           ═══════════════════════════════════════════════════ */
+        function initParticles() {
+            const wrap = document.getElementById('hero-particles');
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'hero-particle';
+                const size = 2 + Math.random() * 4;
+                p.style.cssText = `width:${size}px;height:${size}px;left:${Math.random() * 100}%;bottom:${Math.random() * 20}%;--pd:${5 + Math.random() * 10}s;--pdelay:${Math.random() * 8}s;`;
+                wrap.appendChild(p);
+            }
+        }
+
+        /* ═══════════════════════════════════════════════════
+           SCROLL REVEAL — العناصر بتظهر وهي بتتسكرول
+           ═══════════════════════════════════════════════════ */
+        function initScrollReveal() {
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+            }, { threshold: 0.12 });
+
+            document.querySelectorAll('.reveal,.reveal-left,.reveal-right,.exp-item').forEach(el => obs.observe(el));
+        }
+
+        /* ═══════════════════════════════════════════════════
+           ★ VENOM SPOTLIGHT — الإصلاح الأساسي
+           ═══════════════════════════════════════════════════
+    
+           المشكلة القديمة:
+             - Canvas كان بيعمل mask على طبقة يوسف بالـ composite operations
+             - الكود كان معقد وفيه bugs في الـ sizing وال coordinate system
+    
+           الحل الجديد:
+             - بنستخدم CSS clip-path: circle() مباشرة على .yousef-layer
+             - أسرع، أبسط، وبيشتغل صح في كل المتصفحات
+             - صورة فينوم دايما ظاهرة بـ z-index:1
+             - صورة يوسف بـ z-index:2 بس تظهر فقط في الدائرة
+    
+           ═══════════════════════════════════════════════════ */
+        function initVenomSpotlight() {
+            const arena = document.getElementById('venom-arena');
+            const yousefLayer = document.getElementById('yousef-layer');
+            const spotRing = document.getElementById('spotlight-ring');
+            const coordsEl = document.getElementById('venom-coords');
+
+            const RADIUS = 200; // نصف قطر الدائرة بالبكسل
+            let inside = false;
+            let mouseX = 0, mouseY = 0;  // الموضع الفعلي
+            let curX = 0, curY = 0;  // الموضع المتحرك (lerp)
+            let curR = 0;                 // الـ radius الحالي (animated)
+            let rafId = null;
+
+            /* ── تتبع الماوس ── */
+            arena.addEventListener('mouseenter', () => { inside = true; });
+            arena.addEventListener('mouseleave', () => {
+                inside = false;
+                if (coordsEl) coordsEl.textContent = 'X:--- Y:---';
+            });
+            arena.addEventListener('mousemove', e => {
+                const rect = arena.getBoundingClientRect();
+                mouseX = e.clientX - rect.left;
+                mouseY = e.clientY - rect.top;
+                if (coordsEl) coordsEl.textContent = `X:${Math.floor(mouseX)} Y:${Math.floor(mouseY)}`;
+            });
+
+            /* ── الـ animation loop ── */
+            function animate() {
+                // lerp — تحريك ناعم نحو الموضع الحقيقي
+                curX += (mouseX - curX) * 0.12;
+                curY += (mouseY - curY) * 0.12;
+
+                // radius بيكبر لما يدخل وبيصغر لما يخرج
+                const targetR = inside ? RADIUS : 0;
+                curR += (targetR - curR) * 0.1;
+
+                const r = Math.max(0, Math.round(curR));
+
+                if (r > 1) {
+                    // ★ clip-path على يوسف layer — دي الخدعة الأساسية
+                    yousefLayer.style.clipPath = `circle(${r}px at ${curX}px ${curY}px)`;
+
+                    // حلقة spotlight
+                    const size = r * 2;
+                    spotRing.style.cssText = `
+            position:absolute; z-index:3; border-radius:50%;
+            pointer-events:none;
+            width:${size}px; height:${size}px;
+            left:${curX}px; top:${curY}px;
+            transform:translate(-50%,-50%);
+            border:2px solid rgba(192,0,10,${Math.min(1, r / RADIUS)});
+            box-shadow:
+              0 0 20px rgba(192,0,10,${0.3 * r / RADIUS}),
+              inset 0 0 20px rgba(192,0,10,${0.1 * r / RADIUS});
+            opacity:1;
+          `;
+                } else {
+                    // مخفية تماماً
+                    yousefLayer.style.clipPath = 'circle(0px at 50% 50%)';
+                    spotRing.style.opacity = '0';
+                }
+
+                rafId = requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        /* ═══════════════════════════════════════════════════
+           CARD REVEAL — البطاقات بتظهر بـ 3D عند السكرول
+           ═══════════════════════════════════════════════════ */
+        function initCardReveal() {
+            const cards = document.querySelectorAll('.proj-card');
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        const card = e.target;
+                        const delay = parseInt(card.dataset.delay) || 0;
+                        setTimeout(() => {
+                            card.classList.add('card-visible');
+                            // إعادة تشغيل أنيميشن الـ typing
+                            const title = card.querySelector('.proj-title-typed');
+                            if (title) {
+                                title.style.animation = 'none';
+                                void title.offsetWidth;
+                                title.style.animation = 'type-in 0.6s steps(20,end) 0.3s forwards';
+                            }
+                        }, delay);
+                        obs.unobserve(card);
+                    }
+                });
+            }, { threshold: 0.15 });
+
+            cards.forEach(c => obs.observe(c));
+        }
+
+        /* ═══════════════════════════════════════════════════
+           CARD 3D — Three.js على كل بطاقة بروجكت
+           بتظهر عند الـ hover كـ wireframe 3D shape متحركة
+           ═══════════════════════════════════════════════════ */
+        function initCard3D() {
+            // كل بطاقة بيها canvas بـ data-shape
+            document.querySelectorAll('.proj-3d-canvas').forEach(canvas => {
+                const shape = canvas.dataset.shape || 'sphere';
+                let scene, camera, renderer, mesh;
+                let isHovering = false;
+                let rafId = null;
+
+                try {
+                    scene = new THREE.Scene();
+                    camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+                    camera.position.z = 3;
+
+                    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+                    renderer.setClearColor(0x000000, 0);
+
+                    // اختيار الشكل بناءً على data-shape
+                    let geo;
+                    switch (shape) {
+                        case 'torus': geo = new THREE.TorusGeometry(0.8, 0.3, 8, 20); break;
+                        case 'icosahedron': geo = new THREE.IcosahedronGeometry(1, 0); break;
+                        case 'octahedron': geo = new THREE.OctahedronGeometry(1); break;
+                        case 'dodecahedron': geo = new THREE.DodecahedronGeometry(1); break;
+                        default: geo = new THREE.IcosahedronGeometry(1, 1); break; // sphere fallback
+                    }
+
+                    const mat = new THREE.MeshBasicMaterial({
+                        color: 0xc0000a, wireframe: true, opacity: 0.4, transparent: true
+                    });
+                    mesh = new THREE.Mesh(geo, mat);
+                    scene.add(mesh);
+
+                    // resize — خلي الـ canvas مربع
+                    function resize() {
+                        const size = canvas.parentElement.clientWidth;
+                        renderer.setSize(size, 200);
+                        camera.aspect = size / 200;
+                        camera.updateProjectionMatrix();
+                    }
+                    resize();
+
+                    // بدء الأنيميشن لما البطاقة تتهوفر عليها
+                    const card = canvas.closest('.proj-card');
+                    card.addEventListener('mouseenter', () => {
+                        isHovering = true;
+                        if (!rafId) animateCard();
+                    });
+                    card.addEventListener('mouseleave', () => { isHovering = false; });
+
+                    function animateCard() {
+                        mesh.rotation.x += 0.01;
+                        mesh.rotation.y += 0.015;
+                        renderer.render(scene, camera);
+                        if (isHovering) {
+                            rafId = requestAnimationFrame(animateCard);
+                        } else {
+                            rafId = null;
+                        }
+                    }
+
+                } catch (e) {
+                    // Three.js مش شغال على البطاقة — مش مشكلة
+                    console.warn('Card 3D failed:', e);
+                }
+            });
+        }
+
+        /* ═══════════════════════════════════════════════════
+           PARALLAX — تأثير العمق عند السكرول
+           ═══════════════════════════════════════════════════ */
+        function initParallax() {
+            const heroGrid = document.querySelector('.hero-grid');
+            const heroPart = document.querySelector('.hero-particles');
+            const venomBg = document.querySelector('.venom-bg');
+
+            window.addEventListener('scroll', () => {
+                const sy = window.scrollY;
+                if (heroGrid) heroGrid.style.transform = `translateY(${sy * .3}px)`;
+                if (heroPart) heroPart.style.transform = `translateY(${sy * .5}px)`;
+                if (venomBg) {
+                    const vs = document.getElementById('venom-section');
+                    venomBg.style.transform = `translateY(${-vs.getBoundingClientRect().top * .15}px)`;
+                }
+            }, { passive: true });
+        }
+    </script>
+</body>
+
+</html>
